@@ -117,13 +117,13 @@ M(0.145, 0.44, "LOS ANGELES", -96, 6)
 
 # Story cards
 cards = [
-    ("WAR", RED, "TANKERS HIT MINES IN HORMUZ",
+    ("WAR", RED, "MINES HIT HORMUZ TANKERS",
      "Iran says oil tankers struck mines in the strait as the US blockade continues."),
-    ("WAR", RED, "UKRAINE: 1,246 DRONES DOWNED",
-     "Russia claims a record drone night; strikes kill at least 10 across Ukraine."),
-    ("MIDDLE EAST", GOLD, "GAZA FORCE GETS PILOT GO-AHEAD",
+    ("WAR", RED, "1,246 DRONES DOWNED",
+     "Russia claims a record drone night over Ukraine; strikes kill at least 10."),
+    ("MIDDLE EAST", GOLD, "GAZA FORCE PILOT APPROVED",
      "Israel approves a pilot international force in Gaza to disarm Hamas."),
-    ("MIDDLE EAST", GOLD, "PAKISTAN SENDS TROOPS TO SAUDI",
+    ("MIDDLE EAST", GOLD, "PAKISTAN TROOPS TO SAUDI",
      "Troops deploy to bolster Saudi defences against Houthi attacks."),
     ("HEALTH", TEAL, "EBOLA DEATHS PASS 6,000",
      "DR Congo's worst outbreak reaches 6,025 deaths, likely an undercount."),
@@ -135,6 +135,45 @@ cards = [
      "United Fidelity Bank seized — largest since 2024; Congress faces a Dec 11 funding deadline."),
 ]
 
+def icon(draw, kind, cx, cy, color):
+    if kind == "tanker":
+        draw.polygon([(cx - 20, cy + 6), (cx + 20, cy + 6), (cx + 14, cy + 14), (cx - 14, cy + 14)], fill=color)
+        draw.rectangle((cx - 6, cy - 8, cx + 8, cy + 6), fill=color)
+        draw.line((cx - 22, cy + 19, cx + 22, cy + 19), fill=BLUE, width=3)
+    elif kind == "drone":
+        for dx, dy in ((-13, -9), (13, -9), (-13, 9), (13, 9)):
+            draw.ellipse((cx + dx - 6, cy + dy - 6, cx + dx + 6, cy + dy + 6), outline=color, width=3)
+        draw.line((cx - 13, cy - 9, cx + 13, cy + 9), fill=color, width=3)
+        draw.line((cx + 13, cy - 9, cx - 13, cy + 9), fill=color, width=3)
+        draw.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=color)
+    elif kind == "shield":
+        draw.polygon([(cx, cy - 16), (cx + 14, cy - 10), (cx + 14, cy + 4), (cx, cy + 17), (cx - 14, cy + 4), (cx - 14, cy - 10)], fill=color)
+        draw.line((cx - 6, cy, cx - 1, cy + 6), fill=WHITE, width=3)
+        draw.line((cx - 1, cy + 6, cx + 7, cy - 6), fill=WHITE, width=3)
+    elif kind == "plane":
+        draw.polygon([(cx - 20, cy + 4), (cx + 20, cy - 6), (cx + 6, cy + 2), (cx + 10, cy + 12), (cx + 2, cy + 8), (cx - 8, cy + 12), (cx - 6, cy + 2)], fill=color)
+    elif kind == "virus":
+        draw.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), fill=color)
+        for dx, dy in ((0, -16), (11, -11), (16, 0), (11, 11), (0, 16), (-11, 11), (-16, 0), (-11, -11)):
+            draw.line((cx, cy, cx + dx, cy + dy), fill=color, width=3)
+            draw.ellipse((cx + dx - 3, cy + dy - 3, cx + dx + 3, cy + dy + 3), fill=color)
+    elif kind == "scales":
+        draw.line((cx, cy - 15, cx, cy + 12), fill=color, width=3)
+        draw.line((cx - 16, cy - 10, cx + 16, cy - 10), fill=color, width=3)
+        draw.polygon([(cx - 16, cy - 10), (cx - 22, cy + 2), (cx - 10, cy + 2)], outline=color, width=3)
+        draw.polygon([(cx + 16, cy - 10), (cx + 10, cy + 2), (cx + 22, cy + 2)], outline=color, width=3)
+        draw.line((cx - 8, cy + 15, cx + 8, cy + 15), fill=color, width=3)
+    elif kind == "flag":
+        draw.line((cx - 10, cy - 16, cx - 10, cy + 16), fill=color, width=3)
+        draw.polygon([(cx - 10, cy - 16), (cx + 16, cy - 10), (cx - 10, cy - 3)], fill=color)
+    elif kind == "bank":
+        draw.polygon([(cx - 18, cy - 6), (cx, cy - 16), (cx + 18, cy - 6)], fill=color)
+        for dx in (-13, -4, 5, 13):
+            draw.rectangle((cx + dx - 2, cy - 3, cx + dx + 2, cy + 10), fill=color)
+        draw.line((cx - 18, cy + 14, cx + 18, cy + 14), fill=color, width=3)
+
+
+icons = ["tanker", "drone", "shield", "plane", "virus", "scales", "flag", "bank"]
 card_w, card_h = 472, 92
 gx, gy = 28, 532
 for i, (tag, color, head, body) in enumerate(cards):
@@ -142,9 +181,10 @@ for i, (tag, color, head, body) in enumerate(cards):
     y = gy + (i // 2) * (card_h + 10)
     d.rounded_rectangle((x, y, x + card_w, y + card_h), radius=8, fill=BOX, outline=(70, 70, 70), width=1)
     d.rectangle((x, y, x + 10, y + card_h), fill=color)
+    icon(d, icons[i], x + card_w - 34, y + 30, color)
     d.text((x + 20, y + 7), tag, font=F(SANS_B, 12), fill=color)
-    wrapped(d, x + 20, y + 24, head, F(SANS_B, 21), card_w - 34, leading=2, max_lines=1)
-    wrapped(d, x + 20, y + 52, body, F(SANS, 15), card_w - 34, leading=2, max_lines=2)
+    wrapped(d, x + 20, y + 24, head, F(SANS_B, 21), card_w - 92, leading=2, max_lines=1)
+    wrapped(d, x + 20, y + 52, body, F(SANS, 15), card_w - 92, leading=2, max_lines=2)
 
 # Bottom strip
 by = 952
