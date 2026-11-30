@@ -1,205 +1,189 @@
 from PIL import Image, ImageDraw, ImageFont
 
 W = H = 1024
-PAPER = (247, 242, 230)
-INK = (24, 24, 24)
-RED = (176, 32, 32)
-BLUE = (28, 78, 140)
-TEAL = (0, 112, 120)
-GOLD = (150, 105, 0)
-DARK = (30, 30, 34)
-BOX = (255, 252, 244)
-OCEAN = (213, 232, 246)
-LAND = (238, 220, 170)
-LAND_EDGE = (92, 78, 45)
+PAPER = (250, 247, 238)
+INK = (22, 22, 22)
+RED = (178, 34, 34)
+BLUE = (24, 74, 140)
+TEAL = (0, 110, 118)
+GOLD = (150, 102, 0)
+DARK = (18, 28, 54)
+BOX = (255, 253, 247)
+OCEAN = (214, 233, 247)
+LAND = (240, 222, 172)
+EDGE = (90, 76, 44)
 WHITE = (255, 255, 255)
-YELLOW = (250, 205, 60)
+YEL = (250, 205, 60)
+GREEN = (70, 145, 60)
+GREY = (90, 90, 90)
 
 SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-
-def F(path, size):
-    return ImageFont.truetype(path, size)
-
-
-def tw(draw, text, font):
-    box = draw.textbbox((0, 0), text, font=font)
-    return box[2] - box[0]
-
-
-def wrap(draw, text, font, max_w):
+def F(p, s): return ImageFont.truetype(p, s)
+def tw(d, t, f):
+    b = d.textbbox((0, 0), t, font=f); return b[2] - b[0]
+def wrap(d, t, f, mw):
     lines, cur = [], ""
-    for word in text.split():
-        trial = word if not cur else cur + " " + word
-        if tw(draw, trial, font) <= max_w:
-            cur = trial
+    for w in t.split():
+        tr = w if not cur else cur + " " + w
+        if tw(d, tr, f) <= mw: cur = tr
         else:
-            if cur:
-                lines.append(cur)
-            cur = word
-    if cur:
-        lines.append(cur)
+            if cur: lines.append(cur)
+            cur = w
+    if cur: lines.append(cur)
     return lines
-
-
-def wrapped(draw, x, y, text, font, max_w, fill=INK, leading=4, max_lines=None):
-    lines = wrap(draw, text, font, max_w)
-    if max_lines:
-        lines = lines[:max_lines]
-    for line in lines:
-        draw.text((x, y), line, font=font, fill=fill)
-        y += font.size + leading
+def wrapped(d, x, y, t, f, mw, fill=INK, leading=2, max_lines=None):
+    ls = wrap(d, t, f, mw)
+    if max_lines: ls = ls[:max_lines]
+    for ln in ls:
+        d.text((x, y), ln, font=f, fill=fill); y += f.size + leading
     return y
-
 
 img = Image.new("RGB", (W, H), PAPER)
 d = ImageDraw.Draw(img)
 
 # Masthead
-d.line((28, 20, 996, 20), fill=INK, width=3)
-d.text((28, 28), "WORLD NEWS IN ONE IMAGE", font=F(SANS_B, 17), fill=RED)
-d.text((830, 28), "No. 20261129", font=F(SANS_B, 15), fill=INK)
-d.text((28, 50), "SUNDAY 29 NOVEMBER 2026", font=F(SERIF_B, 52), fill=INK)
-d.line((28, 118, 996, 118), fill=INK, width=2)
+d.rectangle((0, 0, W, 86), fill=DARK)
+d.text((22, 10), "THE WORLD IN ONE DAY", font=F(SANS_B, 15), fill=YEL)
+d.text((640, 10), "46 STORIES · 13 REGIONS · ALL DATED SUN 29 NOV 2026", font=F(SANS_B, 12), fill=WHITE)
+d.text((22, 30), "Sunday 29 November 2026", font=F(SERIF_B, 40), fill=WHITE)
+d.text((22, 92), "Spain swings right · Iran claims Hormuz mines · Zelensky offers a front-line ceasefire", font=F(SANS_B, 16), fill=RED)
 
-# Lead story: Spain election with seat bars
-d.rounded_rectangle((28, 130, 996, 308), radius=10, fill=DARK)
-d.text((48, 144), "LEAD: SPAIN TURNS RIGHT", font=F(SANS_B, 40), fill=WHITE)
-d.text((48, 192), "Sánchez concedes after 8 years as prime minister.", font=F(SANS, 21), fill=YELLOW)
-seats = [("PP", 132, BLUE), ("Vox", 52, (90, 160, 60)), ("PSOE", 116, RED)]
-bx = 48
-for name, n, color in seats:
-    bw = int(n * 2.2)
-    d.rectangle((bx, 232, bx + bw, 262), fill=color)
-    d.text((bx, 238), f"{name} {n}", font=F(SANS_B, 17), fill=WHITE)
-    bx += bw + 10
-d.text((48, 272), "Right bloc 184 of 350 seats — a governing majority.", font=F(SANS_B, 19), fill=WHITE)
+# Numbers strip
+nums = [("186", "of 350 seats: Spain's right"), ("140", "drones; 101 downed"), ("11", "coal miners killed, Pakistan"), ("2,027", "migrant arrivals on Crete"), ("5,280", "US flights late in storms")]
+x = 22
+for n, lab in nums:
+    d.rounded_rectangle((x, 118, x + 188, 168), radius=6, fill=BOX, outline=(120, 120, 120), width=1)
+    d.text((x + 8, 122), n, font=F(SANS_B, 26), fill=BLUE)
+    wrapped(d, x + 8, 150, lab, F(SANS, 11), 172, max_lines=1)
+    x += 196
 
-# World map
-mx, my, mw, mh = 28, 322, 968, 196
-d.rounded_rectangle((mx, my, mx + mw, my + mh), radius=10, fill=OCEAN, outline=(70, 70, 70), width=1)
-d.text((mx + 14, my + 10), "WHERE THE DAY MOVED", font=F(SANS_B, 15), fill=BLUE)
+# UTC timeline
+d.text((22, 176), "SUNDAY IN UTC", font=F(SANS_B, 12), fill=GREY)
+d.line((22, 196, 1002, 196), fill=INK, width=2)
+tl = [(0.06, "08:00 Kyiv offer"), (0.30, "11:00 Swiss polls shut"), (0.55, "15:47 Cygnus launch"), (0.76, "19:00 Spain polls shut"), (0.90, "21:21 Shenzhou lands")]
+for fx, lab in tl:
+    x = int(22 + fx * 980)
+    d.ellipse((x - 4, 192, x + 4, 200), fill=RED)
+    d.text((x - 40, 202), lab, font=F(SANS_B, 10), fill=INK)
 
+# Lead + map row
+d.rounded_rectangle((22, 224, 640, 392), radius=8, fill=BOX, outline=(70, 70, 70), width=1)
+d.text((36, 232), "1 · MADRID · EUROPE · ELECTION", font=F(SANS_B, 12), fill=RED)
+d.text((548, 232), "OFFICIAL", font=F(SANS_B, 11), fill=GREEN)
+wrapped(d, 36, 250, "Spain's right wins 186 of 350 seats; Sánchez concedes", F(SANS_B, 24), 590, leading=2, max_lines=2)
+d.text((36, 302), "99.7% counted · turnout over 79%, highest since 1982", font=F(SANS, 13), fill=GREY)
+seats = [("PP+UPN 134", 134, BLUE), ("Vox 52", 52, GREEN), ("PSOE 116", 116, RED), ("Others 48", 48, GREY)]
+bx = 36
+for name, n, c in seats:
+    bw = int(n * 1.55)
+    d.rectangle((bx, 324, bx + bw, 346), fill=c)
+    d.text((bx + 3, 328), name, font=F(SANS_B, 11), fill=WHITE)
+    bx += bw + 6
+d.text((36, 352), "Majority is 176. Ends Sánchez's 8 years in power; Congress meets 23 Dec.", font=F(SANS, 12), fill=INK)
+d.text((36, 370), "Interior Ministry · RTE · CNN · France 24", font=F(SANS, 11), fill=GREY)
 
-def P(points):
-    return [(mx + int(px * mw), my + int(py * mh)) for px, py in points]
-
-
+mx, my, mw, mh = 652, 224, 350, 168
+d.rounded_rectangle((mx, my, mx + mw, my + mh), radius=8, fill=OCEAN, outline=(70, 70, 70), width=1)
+d.text((mx + 10, my + 8), "WHERE IT HAPPENED", font=F(SANS_B, 11), fill=BLUE)
+def P(pts): return [(mx + int(px * mw), my + int(py * mh)) for px, py in pts]
 continents = [
-    [(0.035, 0.38), (0.07, 0.26), (0.13, 0.20), (0.21, 0.18), (0.28, 0.23), (0.305, 0.32), (0.27, 0.42), (0.285, 0.48), (0.24, 0.52), (0.20, 0.58), (0.175, 0.51), (0.14, 0.53), (0.11, 0.46), (0.06, 0.45)],
-    [(0.20, 0.62), (0.245, 0.57), (0.30, 0.62), (0.315, 0.72), (0.285, 0.86), (0.25, 0.96), (0.225, 0.84), (0.195, 0.72)],
-    [(0.445, 0.34), (0.47, 0.25), (0.505, 0.21), (0.545, 0.24), (0.56, 0.31), (0.535, 0.38), (0.50, 0.40), (0.475, 0.37), (0.455, 0.39)],
-    [(0.455, 0.48), (0.50, 0.44), (0.555, 0.45), (0.59, 0.53), (0.575, 0.67), (0.55, 0.81), (0.525, 0.89), (0.50, 0.76), (0.465, 0.64), (0.45, 0.55)],
-    [(0.555, 0.28), (0.62, 0.20), (0.72, 0.17), (0.83, 0.20), (0.895, 0.29), (0.885, 0.39), (0.84, 0.45), (0.805, 0.51), (0.78, 0.59), (0.755, 0.51), (0.72, 0.57), (0.69, 0.48), (0.655, 0.58), (0.625, 0.47), (0.59, 0.43), (0.565, 0.36)],
-    [(0.755, 0.63), (0.795, 0.61), (0.83, 0.65), (0.80, 0.70), (0.76, 0.68)],
-    [(0.805, 0.74), (0.86, 0.71), (0.905, 0.75), (0.91, 0.83), (0.865, 0.89), (0.82, 0.87), (0.80, 0.80)],
+    [(0.03,0.36),(0.10,0.24),(0.20,0.20),(0.27,0.26),(0.25,0.40),(0.18,0.48),(0.10,0.46)],
+    [(0.18,0.56),(0.26,0.54),(0.30,0.68),(0.24,0.90),(0.19,0.74)],
+    [(0.44,0.32),(0.50,0.22),(0.56,0.26),(0.54,0.38),(0.48,0.40)],
+    [(0.45,0.46),(0.54,0.43),(0.60,0.52),(0.56,0.74),(0.50,0.86),(0.46,0.62)],
+    [(0.56,0.26),(0.70,0.16),(0.86,0.20),(0.92,0.32),(0.84,0.44),(0.78,0.56),(0.72,0.46),(0.66,0.56),(0.60,0.42)],
+    [(0.80,0.70),(0.88,0.68),(0.92,0.78),(0.86,0.86),(0.81,0.80)],
 ]
-for pts in continents:
-    d.polygon(P(pts), fill=LAND, outline=LAND_EDGE)
-
-
-def M(px, py, label, dx=8, dy=-9):
+for pts in continents: d.polygon(P(pts), fill=LAND, outline=EDGE)
+pins = [(0.475,0.34,"1"),(0.635,0.44,"2"),(0.545,0.28,"3"),(0.72,0.36,"4"),(0.50,0.24,"5"),(0.565,0.40,"6"),(0.68,0.48,"7"),(0.545,0.60,"8"),(0.53,0.36,"9"),(0.70,0.52,"10"),(0.52,0.30,"11"),(0.22,0.60,"12"),(0.16,0.40,"13")]
+for px, py, n in pins:
     x, y = mx + int(px * mw), my + int(py * mh)
-    d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=RED, outline=WHITE, width=2)
-    d.text((x + dx, y + dy), label, font=F(SANS_B, 13), fill=INK)
+    d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=RED, outline=WHITE, width=1)
+    d.text((x - 3, y - 6), n, font=F(SANS_B, 9), fill=WHITE)
+d.text((mx + 10, my + mh - 20), "1 Madrid 2 Hormuz 3 Kyiv 4 Inner Mongolia 5 Bern 6 Jerusalem", font=F(SANS, 9), fill=INK)
 
-
-M(0.475, 0.36, "SPAIN", -52, -16)
-M(0.54, 0.30, "UKRAINE", 8, -14)
-M(0.565, 0.42, "GAZA", -8, 8)
-M(0.625, 0.44, "HORMUZ", 8, -9)
-M(0.535, 0.63, "CONGO", 8, -7)
-M(0.70, 0.50, "MYANMAR", -84, 6)
-M(0.79, 0.34, "BEIJING", 8, -14)
-M(0.145, 0.44, "LOS ANGELES", -96, 6)
-
-# Story cards
+# Scene cards 2..13
 cards = [
-    ("WAR", RED, "MINES HIT HORMUZ TANKERS",
-     "Iran says oil tankers struck mines in the strait as the US blockade continues."),
-    ("WAR", RED, "1,246 DRONES DOWNED",
-     "Russia claims a record drone night over Ukraine; strikes kill at least 10."),
-    ("MIDDLE EAST", GOLD, "GAZA FORCE PILOT APPROVED",
-     "Israel approves a pilot international force in Gaza to disarm Hamas."),
-    ("MIDDLE EAST", GOLD, "PAKISTAN TROOPS TO SAUDI",
-     "Troops deploy to bolster Saudi defences against Houthi attacks."),
-    ("HEALTH", TEAL, "EBOLA DEATHS PASS 6,000",
-     "DR Congo's worst outbreak reaches 6,025 deaths, likely an undercount."),
-    ("JUSTICE", BLUE, "DUTERTE TRIAL OPENS AT ICC",
-     "The ex-Philippine president faces crimes-against-humanity charges in The Hague."),
-    ("ASIA", BLUE, "KIM JONG UN TO VISIT CHINA",
-     "Beijing announces a state visit by North Korea's leader at Xi's invitation."),
-    ("MONEY", TEAL, "BIGGEST US BANK FAILURE",
-     "United Fidelity Bank seized — largest since 2024; Congress faces a Dec 11 funding deadline."),
+    ("2","CLAIM",RED,"MIDDLE EAST · Hormuz","Iran says 3 tankers hit mines","Not verified; US says main lanes clear. Tasnim · Al Jazeera · CENTCOM"),
+    ("3","CONFIRMED",TEAL,"EASTERN EUROPE · Kyiv","Zelensky offers ceasefire on current line","\"A very big compromise.\" Al Jazeera · Kyiv Post"),
+    ("4","OFFICIAL",GREEN,"SPACE · Inner Mongolia","Shenzhou-23 lands 21:21 UTC","Pakistan's first astronaut returns after 189 days. Xinhua · CMSA"),
+    ("5","OFFICIAL",GREEN,"EUROPE · Bern","Swiss ease arms-export limits","54.3% yes in referendum. swissinfo · AFP"),
+    ("6","OFFICIAL",GREEN,"MIDDLE EAST · Jerusalem","Gaza force pilot approved","Israel backs pilot force to disarm Hamas. France 24 · Arab News"),
+    ("7","CONFIRMED",TEAL,"SOUTH ASIA · Kohlu","Gunmen kill 11 coal miners","Two trucks ambushed in Balochistan. Reuters · Dawn"),
+    ("8","REPORTED",GOLD,"NORTH AFRICA · W. Kordofan","Drone strikes kill 14 civilians","8 in a car, 6 in a restaurant. AFP · Sudan Tribune"),
+    ("9","OFFICIAL",GREEN,"EUROPE · Crete","2,027 migrant arrivals in a day","Most this year, minister says. Kathimerini · AA"),
+    ("10","CONFIRMED",TEAL,"SOUTH ASIA · Shariatpur","Lockdown clashes kill 2","Awami League lockdown begins. TBS · ANI"),
+    ("11","OFFICIAL",GREEN,"EUROPE · Bologna","Italy beat Spain 2–1, Davis Cup","4th straight title. ITF · Tennis Majors"),
+    ("12","CONFIRMED",TEAL,"LATIN AMERICA · Quito","Ecuador votes for mayors","Muñoz leads Quito with 39.9%. Primicias · Extra"),
+    ("13","OFFICIAL",GREEN,"NORTH AMERICA · Cape Canaveral","SpaceX launches Cygnus XL","15:47 UTC; ~11,000 lb cargo for ISS. NASA · SpaceX"),
 ]
+def icon(d, i, cx, cy, c):
+    if i == 0:
+        d.polygon([(cx-18,cy+5),(cx+18,cy+5),(cx+12,cy+13),(cx-12,cy+13)], fill=c); d.rectangle((cx-5,cy-8,cx+7,cy+5), fill=c); d.line((cx-20,cy+17,cx+20,cy+17), fill=BLUE, width=3)
+    elif i == 1:
+        d.line((cx-18,cy+12,cx+18,cy+12), fill=c, width=3); d.line((cx-14,cy+12,cx-8,cy-8), fill=c, width=3); d.line((cx+2,cy+12,cx+8,cy-12), fill=c, width=3); d.ellipse((cx-3,cy-16,cx+3,cy-10), fill=RED)
+    elif i == 2:
+        d.ellipse((cx-8,cy-14,cx+8,cy+2), fill=c); d.polygon([(cx-8,cy-2),(cx+8,cy-2),(cx,cy+14)], fill=c)
+    elif i == 3:
+        d.rectangle((cx-14,cy-14,cx+14,cy+14), fill=c); d.rectangle((cx-3,cy-10,cx+3,cy+10), fill=WHITE); d.rectangle((cx-10,cy-3,cx+10,cy+3), fill=WHITE)
+    elif i == 4:
+        d.polygon([(cx,cy-15),(cx+13,cy-9),(cx+13,cy+3),(cx,cy+16),(cx-13,cy+3),(cx-13,cy-9)], fill=c); d.line((cx-5,cy,cx-1,cy+5), fill=WHITE, width=3); d.line((cx-1,cy+5,cx+6,cy-5), fill=WHITE, width=3)
+    elif i == 5:
+        d.polygon([(cx-18,cy+8),(cx-6,cy-12),(cx+8,cy-12),(cx+18,cy+8)], fill=c); d.rectangle((cx-3,cy-2,cx+3,cy+8), fill=WHITE)
+    elif i == 6:
+        for dx,dy in ((-12,-8),(12,-8),(-12,8),(12,8)): d.ellipse((cx+dx-5,cy+dy-5,cx+dx+5,cy+dy+5), outline=c, width=3)
+        d.line((cx-12,cy-8,cx+12,cy+8), fill=c, width=3); d.line((cx+12,cy-8,cx-12,cy+8), fill=c, width=3)
+    elif i == 7:
+        d.polygon([(cx-18,cy+6),(cx+18,cy+6),(cx+12,cy+13),(cx-12,cy+13)], fill=c); d.line((cx-6,cy-10,cx-6,cy+6), fill=c, width=3); d.polygon([(cx-6,cy-10),(cx+8,cy-6),(cx-6,cy-2)], fill=c)
+    elif i == 8:
+        d.line((cx,cy-15,cx,cy+12), fill=c, width=3); d.line((cx-15,cy-10,cx+15,cy-10), fill=c, width=3); d.polygon([(cx-15,cy-10),(cx-21,cy+1),(cx-9,cy+1)], outline=c, width=3); d.polygon([(cx+15,cy-10),(cx+9,cy+1),(cx+21,cy+1)], outline=c, width=3)
+    elif i == 9:
+        d.ellipse((cx-14,cy-14,cx+14,cy+14), outline=c, width=3); d.line((cx-14,cy,cx+14,cy), fill=c, width=2); d.line((cx,cy-14,cx,cy+14), fill=c, width=2)
+    elif i == 10:
+        d.rectangle((cx-14,cy-12,cx+14,cy+14), outline=c, width=3); d.line((cx-8,cy-4,cx+8,cy-4), fill=c, width=3); d.line((cx-8,cy+3,cx+8,cy+3), fill=c, width=3)
+    else:
+        d.polygon([(cx,cy-17),(cx+7,cy+8),(cx-7,cy+8)], fill=c); d.polygon([(cx-7,cy+8),(cx-14,cy+15),(cx-2,cy+12)], fill=c); d.polygon([(cx+7,cy+8),(cx+14,cy+15),(cx+2,cy+12)], fill=c)
 
-def icon(draw, kind, cx, cy, color):
-    if kind == "tanker":
-        draw.polygon([(cx - 20, cy + 6), (cx + 20, cy + 6), (cx + 14, cy + 14), (cx - 14, cy + 14)], fill=color)
-        draw.rectangle((cx - 6, cy - 8, cx + 8, cy + 6), fill=color)
-        draw.line((cx - 22, cy + 19, cx + 22, cy + 19), fill=BLUE, width=3)
-    elif kind == "drone":
-        for dx, dy in ((-13, -9), (13, -9), (-13, 9), (13, 9)):
-            draw.ellipse((cx + dx - 6, cy + dy - 6, cx + dx + 6, cy + dy + 6), outline=color, width=3)
-        draw.line((cx - 13, cy - 9, cx + 13, cy + 9), fill=color, width=3)
-        draw.line((cx + 13, cy - 9, cx - 13, cy + 9), fill=color, width=3)
-        draw.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=color)
-    elif kind == "shield":
-        draw.polygon([(cx, cy - 16), (cx + 14, cy - 10), (cx + 14, cy + 4), (cx, cy + 17), (cx - 14, cy + 4), (cx - 14, cy - 10)], fill=color)
-        draw.line((cx - 6, cy, cx - 1, cy + 6), fill=WHITE, width=3)
-        draw.line((cx - 1, cy + 6, cx + 7, cy - 6), fill=WHITE, width=3)
-    elif kind == "plane":
-        draw.polygon([(cx - 20, cy + 4), (cx + 20, cy - 6), (cx + 6, cy + 2), (cx + 10, cy + 12), (cx + 2, cy + 8), (cx - 8, cy + 12), (cx - 6, cy + 2)], fill=color)
-    elif kind == "virus":
-        draw.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), fill=color)
-        for dx, dy in ((0, -16), (11, -11), (16, 0), (11, 11), (0, 16), (-11, 11), (-16, 0), (-11, -11)):
-            draw.line((cx, cy, cx + dx, cy + dy), fill=color, width=3)
-            draw.ellipse((cx + dx - 3, cy + dy - 3, cx + dx + 3, cy + dy + 3), fill=color)
-    elif kind == "scales":
-        draw.line((cx, cy - 15, cx, cy + 12), fill=color, width=3)
-        draw.line((cx - 16, cy - 10, cx + 16, cy - 10), fill=color, width=3)
-        draw.polygon([(cx - 16, cy - 10), (cx - 22, cy + 2), (cx - 10, cy + 2)], outline=color, width=3)
-        draw.polygon([(cx + 16, cy - 10), (cx + 10, cy + 2), (cx + 22, cy + 2)], outline=color, width=3)
-        draw.line((cx - 8, cy + 15, cx + 8, cy + 15), fill=color, width=3)
-    elif kind == "flag":
-        draw.line((cx - 10, cy - 16, cx - 10, cy + 16), fill=color, width=3)
-        draw.polygon([(cx - 10, cy - 16), (cx + 16, cy - 10), (cx - 10, cy - 3)], fill=color)
-    elif kind == "bank":
-        draw.polygon([(cx - 18, cy - 6), (cx, cy - 16), (cx + 18, cy - 6)], fill=color)
-        for dx in (-13, -4, 5, 13):
-            draw.rectangle((cx + dx - 2, cy - 3, cx + dx + 2, cy + 10), fill=color)
-        draw.line((cx - 18, cy + 14, cx + 18, cy + 14), fill=color, width=3)
+cw, ch = 240, 118
+gx, gy = 22, 402
+for i, (n, lab, lc, tag, head, body) in enumerate(cards):
+    x = gx + (i % 4) * (cw + 6); y = gy + (i // 4) * (ch + 6)
+    d.rounded_rectangle((x, y, x + cw, y + ch), radius=7, fill=BOX, outline=(70, 70, 70), width=1)
+    d.ellipse((x + 6, y + 6, x + 24, y + 24), fill=BLUE)
+    d.text((x + 10, y + 8), n, font=F(SANS_B, 10), fill=WHITE)
+    d.text((x + 30, y + 8), lab, font=F(SANS_B, 10), fill=lc)
+    icon(d, i, x + cw - 26, y + 24, lc)
+    d.text((x + 8, y + 28), tag, font=F(SANS_B, 10), fill=lc)
+    wrapped(d, x + 8, y + 42, head, F(SANS_B, 14), cw - 16, leading=1, max_lines=2)
+    wrapped(d, x + 8, y + 76, body, F(SANS, 11), cw - 16, fill=GREY, leading=1, max_lines=3)
 
-
-icons = ["tanker", "drone", "shield", "plane", "virus", "scales", "flag", "bank"]
-card_w, card_h = 472, 92
-gx, gy = 28, 532
-for i, (tag, color, head, body) in enumerate(cards):
-    x = gx + (i % 2) * (card_w + 24)
-    y = gy + (i // 2) * (card_h + 10)
-    d.rounded_rectangle((x, y, x + card_w, y + card_h), radius=8, fill=BOX, outline=(70, 70, 70), width=1)
-    d.rectangle((x, y, x + 10, y + card_h), fill=color)
-    icon(d, icons[i], x + card_w - 34, y + 30, color)
-    d.text((x + 20, y + 7), tag, font=F(SANS_B, 12), fill=color)
-    wrapped(d, x + 20, y + 24, head, F(SANS_B, 21), card_w - 92, leading=2, max_lines=1)
-    wrapped(d, x + 20, y + 52, body, F(SANS, 15), card_w - 92, leading=2, max_lines=2)
-
-# Bottom strip
-by = 952
-d.line((28, by - 8, 996, by - 8), fill=INK, width=2)
-d.text((28, by), "ALSO TODAY", font=F(SANS_B, 15), fill=RED)
+# Also today: stories 14..46 (33)
 also = [
-    "Measles deaths hit a historic low, WHO says",
-    "Shenzhou-23 lands: Pakistan's first astronaut returns",
-    "M5.0 quake off Los Angeles; 90+ aftershocks",
-    "Myanmar air raids kill at least 70 civilians",
+ "14 Kyiv: 101 of 140 Russian drones downed (Air Force)", "25 Israel: Netanyahu–Eisenkot talks fail (Reuters)", "36 DR Congo: Ebola deaths pass 6,000 (AFP)",
+ "15 Ukraine: Russian strikes kill at least 3 (AP)", "26 Riyadh: says it downed 3 missiles CLAIM (Coalition)", "37 Karachi: building collapse toll rises to 16 (Dawn)",
+ "16 Moscow: says 1,017 drones flown CLAIM (MoD)", "27 Pakistan: to send troops to Saudi CLAIM (AP)", "38 India: highway crash kills 13 pilgrims (Police)",
+ "17 Russia: drones hit a rubber factory (Kyiv Independent)", "28 Gulf: US says it hit Iran mine boat CLAIM (CENTCOM)", "39 Seoul: Kim–Xi summit not confirmed (Korea Times)",
+ "18 Albania: second day of street clashes (Euronews)", "29 Iran: says US drone hit a fishing boat CLAIM (Xinhua)", "40 China: rocket puts 4 satellites in orbit (Xinhua)",
+ "19 Moldova: Gagauzia elects a governor (Moldova 1)", "30 Jordan: church attack toll rises to 10 (Petra)", "41 New Zealand: Luxon holds coalition talks (Reuters)",
+ "20 Vatican: Pope Leo XIV opens Advent (Vatican News)", "31 OPEC+: puts off 2027 quotas until June (OPEC)", "42 Cricket: NZ lead India by 243 runs (Cricinfo)",
+ "21 Football: Arsenal 2–2 Man City (Premier League)", "32 Formula 1: Antonelli wins Qatar Grand Prix (F1)", "43 United States: storms delay over 5,000 flights (AP)",
+ "22 Rugby: France beat South Africa 40–34 (AP)", "33 Kazakhstan: council elections, 58.6% turnout (CEC)", "44 Haiti: El Salvador ultimatum to gangs (Europa Press)",
+ "23 MotoGP: Fernandez wins in Valencia (MotoGP)", "34 Libya: recalls its ambassador to Ukraine (AA)", "45 Brazil: storm floods Juiz de Fora (Agência Brasil)",
+ "24 Chess: Sindarov leads Gukesh 3–2 in Geneva (FIDE)", "35 Algeria: FLN leads local election results (ANIE)", "46 Skiing: Shiffrin's 100th slalom podium (AP)",
 ]
-for i, text in enumerate(also):
-    x = 28 + (i % 2) * 484
-    y = by + 24 + (i // 2) * 24
-    d.text((x, y), "• " + text, font=F(SANS_B, 14), fill=INK)
+ay = 782
+d.line((22, ay - 6, 1002, ay - 6), fill=INK, width=2)
+d.text((22, ay), "ALSO ON SUNDAY 29 NOVEMBER — 33 more dated stories, each with its source", font=F(SANS_B, 13), fill=RED)
+for i, t in enumerate(also):
+    x = 22 + (i % 3) * 330; y = ay + 20 + (i // 3) * 15
+    d.text((x, y), t, font=F(SANS, 10), fill=INK)
+
+d.rectangle((22, 986, 1002, 1014), fill=(255, 240, 230), outline=RED, width=1)
+d.text((28, 990), "DATE CHECK — Not Sunday's news: Sat 28: Taiwan, Victoria votes, Kunar blast, Myanmar air strikes, LA quake. Mon 30: Duterte trial.", font=F(SANS_B, 10), fill=RED)
+d.text((28, 1002), "OFFICIAL authority · CONFIRMED 2+ outlets · REPORTED witnesses/one outlet · CLAIM one side, unverified · Times UTC", font=F(SANS, 9), fill=INK)
 
 img.save("entry.png")
 print("saved entry.png")
